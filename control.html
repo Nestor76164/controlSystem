@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RFID Access Control</title>
+
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      padding: 15px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 22px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 15px;
+    }
+
+    .card {
+      background: #1e293b;
+      padding: 15px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .card h3 {
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+
+    input,
+    select {
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      width: 100%;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      padding: 8px;
+      border-bottom: 1px solid #334155;
+      text-align: center;
+      word-break: break-word;
+    }
+
+    th {
+      background: #0ea5e9;
+      font-size: 13px;
+    }
+
+    .toggle {
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .active {
+      background: green;
+    }
+
+    .inactive {
+      background: red;
+    }
+
+    #doorBtn {
+      padding: 15px;
+      font-size: 18px;
+      background: #22c55e;
+      color: white;
+      border-radius: 12px;
+      transition: 0.2s;
+    }
+
+    #doorBtn:active {
+      background: #15803d;
+      transform: scale(0.95);
+    }
+
+    /* MOBILE TABLE SCROLL */
+    .table-container {
+      overflow-x: auto;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 600px) {
+      h1 {
+        font-size: 18px;
+      }
+
+      .card h3 {
+        font-size: 14px;
+      }
+
+      button {
+        font-size: 14px;
+      }
+
+      th,
+      td {
+        font-size: 12px;
+        padding: 6px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <h1>🔐 Nestor's Control System</h1>
+
+    <div class="grid">
+
+      <div class="card">
+        <h3>Mode d'accès</h3>
+        <select id="mode">
+          <option value="password">Mot de passe</option>
+          <option value="rfid">RFID</option>
+          <option value="both">RFID + Mot de passe</option>
+        </select>
+        <button onclick="updateMode()">Mettre à jour</button>
+      </div>
+
+      <div class="card">
+        <h3>Ouverture à distance</h3>
+        <button id="doorBtn" onmousedown="pressDoor()" onmouseup="releaseDoor()" ontouchstart="pressDoor()"
+          ontouchend="releaseDoor()">
+          🔓 OUVRIR
+        </button>
+      </div>
+
+      <div class="card">
+        <h3>Mot de passe</h3>
+        <input type="text" id="password">
+        <button onclick="updatePassword()">Modifier</button>
+      </div>
+
+      <div class="card">
+        <h3>Ajouter carte RFID</h3>
+        <input type="text" id="card_uid" placeholder="UID carte">
+        <input type="text" id="card_name" placeholder="Nom utilisateur">
+        <button onclick="addCard()">Ajouter</button>
+      </div>
+
+    </div>
+
+    <div class="card" style="margin-top:15px;">
+      <h3>Gestion utilisateurs</h3>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>UID</th>
+              <th>Nom</th>
+              <th>Statut</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="usersTable"></tbody>
+        </table>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBkeYhHZc9Na0UHjETg9GABYsDZFx1bLtQ",
+      authDomain: "esp32-b9013.firebaseapp.com",
+      databaseURL: "https://esp32-b9013-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "esp32-b9013",
+      storageBucket: "esp32-b9013.appspot.com",
+      messagingSenderId: "547189202345",
+      appId: "1:547189202345:web:054bd09f1f7e66f7b538b8"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    function updateMode() {
+      db.ref('system/mode').set(document.getElementById('mode').value);
+    }
+
+    function updatePassword() {
+      db.ref('system/password').set(document.getElementById('password').value);
+    }
+
+    db.ref('system/password').on('value', snapshot => {
+      if (snapshot.exists()) {
+        document.getElementById('password').value = snapshot.val();
+      }
+    });
+
+    function pressDoor() {
+      db.ref('system/remote_open').set(true);
+    }
+
+    function releaseDoor() {
+      db.ref('system/remote_open').set(false);
+    }
+
+    function addCard() {
+      let uid = document.getElementById('card_uid').value.trim().toUpperCase();
+      let name = document.getElementById('card_name').value;
+
+      if (uid === "" || name === "") {
+        alert("Remplis tous les champs !");
+        return;
+      }
+
+      db.ref('system/users/' + uid).set({
+        name: name,
+        authorized: true
+      });
+
+      db.ref('system/last_added').set({
+        uid: uid,
+        name: name,
+        time: Date.now()
+      });
+
+      alert("Carte ajoutée !");
+    }
+
+    function toggleUser(uid, currentState) {
+      db.ref('system/users/' + uid + '/authorized').set(!currentState);
+    }
+
+    db.ref('system/users').on('value', snapshot => {
+      let table = document.getElementById('usersTable');
+      table.innerHTML = "";
+
+      snapshot.forEach(child => {
+        let uid = child.key;
+        let data = child.val();
+
+        let status = data.authorized ? "Activé" : "Désactivé";
+        let btnClass = data.authorized ? "active" : "inactive";
+
+        table.innerHTML += `
+      <tr>
+        <td>${uid}</td>
+        <td>${data.name}</td>
+        <td>${status}</td>
+        <td>
+          <button class="toggle ${btnClass}" 
+          onclick="toggleUser('${uid}', ${data.authorized})">
+          ${data.authorized ? "Désactiver" : "Activer"}
+          </button>
+        </td>
+      </tr>
+    `;
+      });
+    });
+
+  </script>
+
+</body>
+
+</html>

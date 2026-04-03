@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connexion</title>
+
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      color: white;
+    }
+
+    .login-container {
+      background: #1e293b;
+      padding: 30px;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 350px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .logo {
+      margin: 0 auto 20px auto;
+      text-align: center;
+    }
+
+    .logo img {
+      width: 180px;
+      /* taille du logo */
+      max-width: 100%;
+      /* responsive */
+      height: auto;
+      /* garde les proportions */
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      margin-bottom: 15px;
+      font-size: 16px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #22c55e;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.2s;
+    }
+
+    button:active {
+      transform: scale(0.95);
+      background: #15803d;
+    }
+
+    .error {
+      margin-top: 10px;
+      color: #ef4444;
+      font-size: 14px;
+    }
+
+    @media (max-width: 400px) {
+      .login-container {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="login-container">
+
+    <!-- LOGO -->
+    <div class="logo">
+      <!-- Remplace par ton logo -->
+      <img src="LOGO2.png" alt="Logo">
+    </div>
+
+    <input type="password" id="password" placeholder="Mot de passe">
+
+    <button onclick="login()">Se connecter</button>
+
+    <div class="error" id="error"></div>
+
+  </div>
+
+  <script>
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBkeYhHZc9Na0UHjETg9GABYsDZFx1bLtQ",
+      authDomain: "esp32-b9013.firebaseapp.com",
+      databaseURL: "https://esp32-b9013-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "esp32-b9013",
+      storageBucket: "esp32-b9013.appspot.com",
+      messagingSenderId: "547189202345",
+      appId: "1:547189202345:web:054bd09f1f7e66f7b538b8"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+
+    function login() {
+      let inputPassword = document.getElementById('password').value;
+
+      // 🔥 vider le champ après récupération
+      document.getElementById('password').value = "";
+
+      db.ref('system/password').once('value', snapshot => {
+        if (!snapshot.exists()) {
+          document.getElementById('error').innerText = "Mot de passe non défini";
+          return;
+        }
+
+        let realPassword = snapshot.val();
+
+        if (inputPassword === realPassword) {
+          window.location.href = "control.html";
+        } else {
+          document.getElementById('error').innerText = "Mot de passe incorrect";
+        }
+      });
+    }
+
+  </script>
+
+</body>
+
+</html>
